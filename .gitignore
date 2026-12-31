@@ -1,0 +1,24 @@
+# Environment variables
+node_modules/
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+
+# Build outputs
+dist/
+frontend/dist/
+build/
+
+# Logs and caches
+*.log
+npm-debug.log*
+.vite/
+.cache/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
