@@ -1,15 +1,23 @@
 import express from 'express';
 import cors from 'cors';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { config } from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { AppError, securityHeaders } from './middleware/security.js';
 import { createAnalyzeRouter } from './routes/analyzeRoutes.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const FRONTEND_DIST_DIR = path.resolve(__dirname, '../../frontend/dist');
+
 export function createApp({ claudeClientOverride, geminiFetchOverride } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
-  app.use(securityHeaders);
+  // Apply strict API security headers only on /api routes so served frontend HTML works normally
+  app.use('/api', securityHeaders);
 
   app.use(
     cors({
@@ -37,7 +45,7 @@ export function createApp({ claudeClientOverride, geminiFetchOverride } = {}) {
 
   app.use('/api', createAnalyzeRouter({ claudeClientOverride, geminiFetchOverride }));
 
-  app.use((_req, _res, next) => {
+  app.use('/api', (_req, _res, next) => {
     next(
       new AppError('API endpoint not found.', {
         status: 404,
@@ -46,6 +54,24 @@ export function createApp({ claudeClientOverride, geminiFetchOverride } = {}) {
       })
     );
   });
+
+  // In single-service production deployments (e.g. Render only), serve built Vite frontend
+  if (fs.existsSync(path.join(FRONTEND_DIST_DIR, 'index.html'))) {
+    app.use(express.static(FRONTEND_DIST_DIR));
+    app.get(/^(?!\/api).*/, (_req, res) => {
+      res.sendFile(path.join(FRONTEND_DIST_DIR, 'index.html'));
+    });
+  } else {
+    app.use((_req, _res, next) => {
+      next(
+        new AppError('API endpoint not found.', {
+          status: 404,
+          code: 'NOT_FOUND',
+          retryable: false,
+        })
+      );
+    });
+  }
 
   app.use(errorHandler);
 
