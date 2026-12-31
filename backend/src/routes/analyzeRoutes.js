@@ -9,10 +9,12 @@ import { createRateLimiter } from '../middleware/security.js';
 import {
   validateAnalyzeRequest,
   validateReplyRequest,
+  validateScopeRequest,
 } from '../middleware/validateRequest.js';
 import {
   analyzeClientReply,
   analyzeClientRequest,
+  analyzeScopeCreep,
 } from '../services/claudeService.js';
 
 export function createAnalyzeRouter({ claudeClientOverride, geminiFetchOverride } = {}) {
@@ -42,6 +44,7 @@ export function createAnalyzeRouter({ claudeClientOverride, geminiFetchOverride 
       const result = await analyzeClientRequest(req.validatedBody.clientMessage, {
         clientOverride: claudeClientOverride,
         geminiFetchOverride,
+        outputLanguage: req.validatedBody.outputLanguage,
       });
       res.json(result);
     } catch (err) {
@@ -52,6 +55,18 @@ export function createAnalyzeRouter({ claudeClientOverride, geminiFetchOverride 
   router.post('/analyze-reply', aiRateLimit, validateReplyRequest, async (req, res, next) => {
     try {
       const result = await analyzeClientReply(req.validatedBody, {
+        clientOverride: claudeClientOverride,
+        geminiFetchOverride,
+      });
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/analyze-scope', aiRateLimit, validateScopeRequest, async (req, res, next) => {
+    try {
+      const result = await analyzeScopeCreep(req.validatedBody, {
         clientOverride: claudeClientOverride,
         geminiFetchOverride,
       });

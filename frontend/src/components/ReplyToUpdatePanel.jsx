@@ -47,7 +47,26 @@ export default function ReplyToUpdatePanel({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <div className="stack-lg">
+      <div className="workflow-guide-bar" role="note">
+        <span className="guide-pill">When to use</span>
+        <span className="guide-text">
+          Use this when the client <strong>replies to your questions</strong> so you can compare
+          old vs new details before updating your brief.
+        </span>
+        <div className="mini-steps" aria-label="Reply-to-Update steps">
+          <span className={`mini-step ${!replyAnalysis ? 'is-current' : 'is-done'}`}>
+            1. Paste client reply
+          </span>
+          <span className="mini-step-sep" aria-hidden="true">→</span>
+          <span className={`mini-step ${replyAnalysis ? 'is-current' : ''}`}>
+            2. Compare side by side
+          </span>
+          <span className="mini-step-sep" aria-hidden="true">→</span>
+          <span className="mini-step">3. Accept or reject</span>
+        </div>
+      </div>
+
       <section className="panel" aria-label="Reply-to-Update input">
         <div className="panel-header">
           <div>

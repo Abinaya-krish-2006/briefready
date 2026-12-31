@@ -10,17 +10,21 @@ import { AppError } from '../middleware/security.js';
 import {
   ANALYSIS_SYSTEM_PROMPT,
   REPLY_SYSTEM_PROMPT,
+  SCOPE_CREEP_SYSTEM_PROMPT,
   buildAnalysisUserPrompt,
   buildReplyUserPrompt,
+  buildScopeCreepUserPrompt,
 } from './promptBuilder.js';
 import {
   parseStrictJson,
   validateAndNormalizeAnalysis,
   validateAndNormalizeReplyAnalysis,
+  validateAndNormalizeScopeAnalysis,
 } from './validator.js';
 import {
   verifyProposedChangesQuotes,
   verifyRequirementsQuotes,
+  verifyScopeItemsQuotes,
 } from './quoteVerifier.js';
 
 function mapAnthropicError(error) {
@@ -363,14 +367,14 @@ async function callActiveAiJson({
 
 export async function analyzeClientRequest(
   clientMessage,
-  { clientOverride, geminiFetchOverride } = {}
+  { clientOverride, geminiFetchOverride, outputLanguage = 'English' } = {}
 ) {
   const { parsedJson, provider, model } = await callActiveAiJson({
     systemPrompt: ANALYSIS_SYSTEM_PROMPT,
-    userPrompt: buildAnalysisUserPrompt(clientMessage),
+    userPrompt: buildAnalysisUserPrompt(clientMessage, outputLanguage),
     clientOverride,
     geminiFetchOverride,
-    maxTokens: 4096,
+    maxTokens: 8192,
   });
 
   const normalized = validateAndNormalizeAnalysis(parsedJson);
@@ -395,6 +399,7 @@ export async function analyzeClientRequest(
     analysedAt: new Date().toISOString(),
     provider,
     model,
+    outputLanguage,
     summary: normalized.summary,
     detectedLanguage: normalized.detectedLanguage,
     counts,
@@ -443,6 +448,54 @@ export async function analyzeClientReply(
       contradictions: verifiedChanges.filter((c) => c.changeType === 'contradiction').length,
       stillUnclear: verifiedChanges.filter((c) => c.changeType === 'still_unclear').length,
     },
+  };
+}
+
+export async function analyzeScopeCreep(
+  { baselineBrief, baselineRequirements, newRequest },
+  { clientOverride, geminiFetchOverride } = {}
+) {
+  const { parsedJson, provider, model } = await callActiveAiJson({
+    systemPrompt: SCOPE_CREEP_SYSTEM_PROMPT,
+    userPrompt: buildScopeCreepUserPrompt({
+      baselineBrief,
+      baselineRequirements,
+      newRequest,
+    }),
+    clientOverride,
+    geminiFetchOverride,
+    maxTokens: 3072,
+  });
+
+  const normalized = validateAndNormalizeScopeAnalysis(parsedJson);
+  const verified = verifyScopeItemsQuotes(
+    normalized.items,
+    normalized.removedFromScope,
+    newRequest
+  );
+
+  const counts = {
+    total: verified.items.length,
+    withinScope: verified.items.filter((i) => i.classification === 'WITHIN_SCOPE').length,
+    newScope: verified.items.filter((i) => i.classification === 'NEW_SCOPE').length,
+    modifiedScope: verified.items.filter((i) => i.classification === 'MODIFIED_SCOPE').length,
+    needsClarification: verified.items.filter(
+      (i) => i.classification === 'NEEDS_CLARIFICATION'
+    ).length,
+    removed: verified.removedFromScope.length,
+  };
+
+  return {
+    analysedAt: new Date().toISOString(),
+    provider,
+    model,
+    newRequest,
+    summary: normalized.summary,
+    hasScopeCreep: normalized.hasScopeCreep,
+    scopeWarning: normalized.scopeWarning,
+    items: verified.items,
+    removedFromScope: verified.removedFromScope,
+    counts,
   };
 }
 

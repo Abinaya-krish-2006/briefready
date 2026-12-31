@@ -108,6 +108,12 @@ export default function RequirementsList({
                   <h3 className="req-title">{req.title}</h3>
                   <p className="req-explanation">{req.explanation}</p>
 
+                  {req.translationNote && (
+                    <div className="req-missing-note" style={{ color: 'var(--status-unclear-text)' }}>
+                      <strong>Translation review:</strong> {req.translationNote}
+                    </div>
+                  )}
+
                   {req.status === 'MISSING' ? (
                     <div className="req-missing-note">
                       Not mentioned in the original message — no source quote.

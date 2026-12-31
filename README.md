@@ -29,6 +29,23 @@ Clients frequently send incomplete, vague, or contradictory project messages tha
    - Paste a client's follow-up reply to compare it side by side with the existing brief.
    - Flags **new confirmations**, **changed requirements**, **contradictions**, and **still unclear** items with verified reply quotes.
    - Every change requires explicit **Accept & Apply** or **Reject** (with **Undo**). Original client requests are never overwritten.
+6. **Scope Creep Detector (`Scope Analysis` tab)**
+   - Lock any project brief as the approved baseline scope, then compare new client requests or change requests against it.
+   - Labels items as **Within Scope**, **New Scope**, **Modified Scope**, or **Needs Clarification**, explains qualitative impact (never inventing prices or days), verifies verbatim quotes, and suggests polite client questions.
+7. **Before & After Comparison (`Compare Changes` tab)**
+   - Generate an updated brief via the existing AI workflow and review **Added**, **Removed**, **Modified**, and **Unchanged** items side by side on desktop (stacked on mobile).
+   - Never overwrites the active brief until you click **Accept Changes**; keeps previous versions in session history with one-click **Restore This Version**.
+8. **Smart Deadline Assistant (`Deadline` tab)**
+   - Detects **Exact**, **Unclear** (`ASAP`, `urgent`, `next week`, `next week kulla`, etc.), **Contradictory**, and **Missing** deadlines.
+   - Highlights requirement/deadline conflicts, suggests qualitative milestones, lets you confirm a manual deadline, and saves directly into the brief.
+9. **Professional PDF Export (`Export` tab)**
+   - Downloads a formatted A4 PDF (`jspdf`) with branding, executive counts, overview, confirmed/unclear/missing requirements, ranked questions, deadline status, scope check, final checklist, and `Page X of Y` footers.
+   - Includes **Print / Save as PDF (Unicode)** for crisp Tamil, Hindi, and other non-Latin script rendering.
+10. **Voice-to-Brief**
+    - Browser-native Web Speech API microphone button beside the client request box (zero audio storage, truthful listening indicator, Stop/Cancel controls, editable transcript, never auto-submits).
+11. **Multilingual Support**
+    - Choose **English, Tamil, Hindi, Telugu, Malayalam, Kannada, Bengali, Marathi, Spanish, French, German, Arabic, Portuguese, Japanese, Chinese, Korean**, or enter **any custom language** (`Other language…`).
+    - Generates the brief and clarification questions in the chosen output language while preserving **exact verbatim original source quotations** for quote verification.
 
 ---
 
@@ -171,8 +188,9 @@ Vite proxies `/api/*` requests directly to `http://localhost:5000`. The top-righ
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/health` | Health status, model name, AI key presence (never exposes secrets) |
-| `POST` | `/api/analyze` | Extracts requirements, verifies exact quotes, ranks questions, builds brief |
+| `POST` | `/api/analyze` | Extracts requirements (supports `outputLanguage`), verifies exact quotes, ranks questions, builds brief |
 | `POST` | `/api/analyze-reply` | Compares follow-up client reply against existing brief and returns proposed changes |
+| `POST` | `/api/analyze-scope` | Compares a new/change request against the approved baseline scope for scope creep |
 
 ---
 

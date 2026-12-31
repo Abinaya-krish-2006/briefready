@@ -21,6 +21,12 @@ export const ALLOWED_CHANGE_TYPES = new Set([
   'contradiction',
   'still_unclear',
 ]);
+export const ALLOWED_SCOPE_LABELS = new Set([
+  'WITHIN_SCOPE',
+  'NEW_SCOPE',
+  'MODIFIED_SCOPE',
+  'NEEDS_CLARIFICATION',
+]);
 
 export const BRIEF_SECTION_LABELS = {
   projectOverview: 'Project Overview',
@@ -148,6 +154,7 @@ export function validateAndNormalizeAnalysis(rawData) {
         sourceQuote,
         sourceQuotes,
         contradiction: Boolean(item.contradiction),
+        translationNote: cleanString(item.translationNote, null),
       };
     });
 
@@ -305,5 +312,90 @@ export function validateAndNormalizeReplyAnalysis(rawData) {
     ),
     proposedChanges,
     remainingOpenQuestions: cleanStringArray(rawData.remainingOpenQuestions, []),
+  };
+}
+
+export function validateAndNormalizeScopeAnalysis(rawData) {
+  if (!rawData || typeof rawData !== 'object') {
+    throw new AppError('Invalid scope comparison structure returned by AI.', {
+      status: 502,
+      code: 'INVALID_SCHEMA',
+      retryable: true,
+    });
+  }
+
+  if (!Array.isArray(rawData.items)) {
+    throw new AppError('AI response is missing the scope comparison items list.', {
+      status: 502,
+      code: 'INVALID_SCHEMA',
+      retryable: true,
+    });
+  }
+
+  const items = rawData.items
+    .filter((item) => item && typeof item === 'object')
+    .map((item, idx) => {
+      const rawClass = cleanString(item.classification, 'NEEDS_CLARIFICATION').toUpperCase();
+      const classification = ALLOWED_SCOPE_LABELS.has(rawClass)
+        ? rawClass
+        : 'NEEDS_CLARIFICATION';
+
+      return {
+        id: cleanString(item.id, `sc-${idx + 1}`),
+        title: cleanString(item.title, `Scope item ${idx + 1}`),
+        classification,
+        baselineReference: cleanString(
+          item.baselineReference,
+          classification === 'NEW_SCOPE' ? 'Not in approved baseline' : 'Approved baseline'
+        ),
+        explanation: cleanString(item.explanation, 'Review against the approved project baseline.'),
+        potentialImpact: cleanString(
+          item.potentialImpact,
+          classification === 'WITHIN_SCOPE'
+            ? 'No additional impact expected.'
+            : 'May affect project scope, complexity, timeline, or cost.'
+        ),
+        sourceQuote: cleanString(item.sourceQuote, null),
+        clarificationQuestion:
+          classification === 'WITHIN_SCOPE'
+            ? null
+            : cleanString(item.clarificationQuestion, null),
+      };
+    });
+
+  const removedFromScope = Array.isArray(rawData.removedFromScope)
+    ? rawData.removedFromScope
+        .filter((r) => r && typeof r === 'object' && cleanString(r.title))
+        .map((r, idx) => ({
+          id: cleanString(r.id, `rem-${idx + 1}`),
+          title: cleanString(r.title),
+          reason: cleanString(r.reason, 'Mentioned as removed or replaced in the new request.'),
+          sourceQuote: cleanString(r.sourceQuote, null),
+        }))
+    : [];
+
+  const hasNewOrModified = items.some(
+    (i) => i.classification === 'NEW_SCOPE' || i.classification === 'MODIFIED_SCOPE'
+  );
+  const hasScopeCreep = Boolean(rawData.hasScopeCreep) || hasNewOrModified;
+
+  const scopeWarning = hasScopeCreep
+    ? cleanString(
+        rawData.scopeWarning,
+        'Additional or modified requirements may affect project cost, timeline, or complexity. Confirm scope changes with the client before starting work.'
+      )
+    : null;
+
+  return {
+    summary: cleanString(
+      rawData.summary,
+      items.length > 0
+        ? `Compared ${items.length} requirement(s) against the approved baseline scope.`
+        : 'No comparable requirements were found in the new request.'
+    ),
+    hasScopeCreep,
+    scopeWarning,
+    items,
+    removedFromScope,
   };
 }

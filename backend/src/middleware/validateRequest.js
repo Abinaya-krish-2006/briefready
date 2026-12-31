@@ -54,9 +54,15 @@ export function validateAnalyzeRequest(req, _res, next) {
       config.maxInputLength
     );
 
+    let outputLanguage = 'English';
+    if (typeof req.body.outputLanguage === 'string' && req.body.outputLanguage.trim()) {
+      outputLanguage = req.body.outputLanguage.trim().slice(0, 60);
+    }
+
     req.validatedBody = {
       // Preserve exact original string (without trimming internal/surrounding spaces) for faithful quote indices
       clientMessage,
+      outputLanguage,
     };
 
     next();
@@ -104,6 +110,49 @@ export function validateReplyRequest(req, _res, next) {
       clientReply,
       currentBrief: req.body.currentBrief,
       currentRequirements,
+    };
+
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function validateScopeRequest(req, _res, next) {
+  try {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      throw new AppError('Request body must be a valid JSON object.', {
+        status: 400,
+        code: 'INVALID_BODY',
+        retryable: false,
+      });
+    }
+
+    if (
+      !req.body.baselineBrief ||
+      typeof req.body.baselineBrief !== 'object' ||
+      Array.isArray(req.body.baselineBrief)
+    ) {
+      throw new AppError(
+        'An approved baseline project brief is required before checking for scope creep.',
+        { status: 400, code: 'MISSING_BASELINE', retryable: false }
+      );
+    }
+
+    const newRequest = validateTextField(
+      req.body.newRequest,
+      'a new client request or change request',
+      config.maxInputLength
+    );
+
+    const baselineRequirements = Array.isArray(req.body.baselineRequirements)
+      ? req.body.baselineRequirements.slice(0, 60)
+      : [];
+
+    req.validatedBody = {
+      baselineBrief: req.body.baselineBrief,
+      baselineRequirements,
+      newRequest,
     };
 
     next();

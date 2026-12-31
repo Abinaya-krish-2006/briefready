@@ -180,3 +180,32 @@ export function verifyProposedChangesQuotes(proposedChanges, clientReply, origin
     };
   });
 }
+
+/**
+ * Verifies quotes inside Scope Creep Detector items verbatim against `newRequest`.
+ */
+export function verifyScopeItemsQuotes(items, removedFromScope, newRequest) {
+  const verifiedItems = items.map((item) => {
+    const match = findExactQuoteSpans(newRequest, item.sourceQuote);
+    return {
+      ...item,
+      sourceQuote: match.verified ? match.exactQuote : null,
+      quoteVerified: match.verified,
+      quoteWarning:
+        item.sourceQuote && !match.verified
+          ? 'The cited phrase did not match the new request verbatim and was removed.'
+          : null,
+    };
+  });
+
+  const verifiedRemoved = removedFromScope.map((entry) => {
+    const match = findExactQuoteSpans(newRequest, entry.sourceQuote);
+    return {
+      ...entry,
+      sourceQuote: match.verified ? match.exactQuote : null,
+      quoteVerified: match.verified,
+    };
+  });
+
+  return { items: verifiedItems, removedFromScope: verifiedRemoved };
+}

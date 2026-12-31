@@ -12,6 +12,9 @@ export default function EditableBriefPanel({
   originalBrief,
   fieldMeta,
   summary,
+  baselineApproved,
+  onApproveBaseline,
+  onDownloadPdf,
   onFieldChange,
   onRevertField,
   onResetAll,
@@ -71,13 +74,33 @@ export default function EditableBriefPanel({
           <h2 className="panel-title">Editable Project Brief</h2>
           <span className="panel-meta">
             {editedCount > 0
-              ? `${editedCount} section${editedCount === 1 ? '' : 's'} modified from initial AI output`
-              : 'All sections match the original AI-generated brief'}
+              ? `${editedCount} section${editedCount === 1 ? '' : 's'} edited`
+              : 'Click any section to edit'}
           </span>
         </div>
 
         <div className="brief-actions">
           {copyStatus && <span className="toast-inline">{copyStatus}</span>}
+
+          {onApproveBaseline && (
+            <button
+              type="button"
+              className={baselineApproved ? 'btn btn-success-outline btn-sm' : 'btn btn-accent btn-sm'}
+              onClick={onApproveBaseline}
+            >
+              {baselineApproved ? 'Baseline Approved' : 'Approve as Baseline'}
+            </button>
+          )}
+
+          {onDownloadPdf && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={onDownloadPdf}
+            >
+              Download PDF
+            </button>
+          )}
 
           <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopy}>
             Copy Brief
@@ -148,11 +171,10 @@ export default function EditableBriefPanel({
                 <div className="brief-field-header">
                   <label htmlFor={`brief-${field.key}`} className="brief-field-label">
                     {field.label}
-                    {meta === 'user' && <span className="edit-badge user">User edited</span>}
+                    {meta === 'user' && <span className="edit-badge user">Edited</span>}
                     {meta === 'reply' && (
                       <span className="edit-badge reply">Updated from reply</span>
                     )}
-                    {!meta && <span className="edit-badge ai">AI generated</span>}
                   </label>
 
                   {isModified && (
@@ -169,7 +191,7 @@ export default function EditableBriefPanel({
                         }}
                         onClick={() => toggleOriginal(field.key)}
                       >
-                        {showingOriginal ? 'Hide AI original' : 'View AI original'}
+                        {showingOriginal ? 'Hide original' : 'View original'}
                       </button>
                       <button
                         type="button"
@@ -225,7 +247,7 @@ export default function EditableBriefPanel({
                         marginBottom: '4px',
                       }}
                     >
-                      Original AI-generated content
+                      Original content
                     </div>
                     {originalText}
                   </div>

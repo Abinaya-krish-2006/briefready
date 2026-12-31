@@ -76,10 +76,10 @@ export function fetchHealth() {
   return requestJson('/api/health', { method: 'GET' });
 }
 
-export function analyzeRequest(clientMessage) {
+export function analyzeRequest(clientMessage, outputLanguage = 'English') {
   return requestJson('/api/analyze', {
     method: 'POST',
-    body: JSON.stringify({ clientMessage }),
+    body: JSON.stringify({ clientMessage, outputLanguage }),
   });
 }
 
@@ -96,6 +96,21 @@ export function analyzeReply({
       currentBrief,
       currentRequirements,
       clientReply,
+    }),
+  });
+}
+
+export function analyzeScopeCreep({
+  baselineBrief,
+  baselineRequirements,
+  newRequest,
+}) {
+  return requestJson('/api/analyze-scope', {
+    method: 'POST',
+    body: JSON.stringify({
+      baselineBrief,
+      baselineRequirements,
+      newRequest,
     }),
   });
 }
