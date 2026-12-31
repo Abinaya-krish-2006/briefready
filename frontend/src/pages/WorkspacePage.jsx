@@ -6,7 +6,6 @@ import ErrorBanner from '../components/ErrorBanner.jsx';
 import ExportPanel from '../components/ExportPanel.jsx';
 import LoadingState from '../components/LoadingState.jsx';
 import OriginalSourcePanel from '../components/OriginalSourcePanel.jsx';
-import PrivacyBanner from '../components/PrivacyBanner.jsx';
 import QuestionsPanel from '../components/QuestionsPanel.jsx';
 import ReplyToUpdatePanel from '../components/ReplyToUpdatePanel.jsx';
 import RequestInputPanel from '../components/RequestInputPanel.jsx';
@@ -513,8 +512,6 @@ export default function WorkspacePage({ maxInputLength }) {
           </p>
         </div>
       </div>
-
-      <PrivacyBanner />
 
       <RequestInputPanel
         value={inputText}
