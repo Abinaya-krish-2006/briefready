@@ -20,23 +20,36 @@ export function createApp({ claudeClientOverride, geminiFetchOverride } = {}) {
   app.use('/api', securityHeaders);
 
   app.use(
-    cors({
-      origin(origin, callback) {
-        // Allow requests with no Origin header (e.g. curl, same-origin server probes)
-        if (!origin) return callback(null, true);
-        if (config.allowedOrigin.includes('*') || config.allowedOrigin.includes(origin)) {
-          return callback(null, true);
-        }
-        return callback(
-          new AppError('Origin is not allowed by CORS configuration.', {
-            status: 403,
-            code: 'CORS_FORBIDDEN',
-            retryable: false,
-          })
-        );
-      },
-      methods: ['GET', 'POST', 'OPTIONS'],
-      allowedHeaders: ['Content-Type'],
+    '/api',
+    cors((req, callback) => {
+      const origin = req.get('Origin');
+      const proto = (req.get('x-forwarded-proto') || req.protocol || 'http')
+        .split(',')[0]
+        .trim();
+      const host = req.get('host');
+      const sameOrigin = Boolean(host && origin === `${proto}://${host}`);
+
+      // Allow requests with no Origin header, same-origin requests, or explicitly allowed origins
+      if (
+        !origin ||
+        sameOrigin ||
+        config.allowedOrigin.includes('*') ||
+        config.allowedOrigin.includes(origin)
+      ) {
+        return callback(null, {
+          origin: true,
+          methods: ['GET', 'POST', 'OPTIONS'],
+          allowedHeaders: ['Content-Type'],
+        });
+      }
+
+      return callback(
+        new AppError('Origin is not allowed by CORS configuration.', {
+          status: 403,
+          code: 'CORS_FORBIDDEN',
+          retryable: false,
+        })
+      );
     })
   );
 
